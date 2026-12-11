@@ -28,3 +28,5 @@ dev = [
     "jupyter>=1.1.1",
     "pgcli>=4.7.1",
 ]
+[tool.uv]
+package = false

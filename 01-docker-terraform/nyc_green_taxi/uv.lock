@@ -1170,7 +1170,7 @@ wheels = [
 [[package]]
 name = "nyc-green-taxi"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "click" },
     { name = "pandas" },
