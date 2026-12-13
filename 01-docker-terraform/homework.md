@@ -4,20 +4,31 @@ A concise record of commands, SQL queries, and answers for the Docker, SQL, and 
 
 ## Table of Contents
 
-- [Question 1 — Docker image and pip](#question-1--docker-image-and-pip)
-- [Question 2 — Docker networking](#question-2--docker-networking)
-- [Question 3 — Short trips](#question-3--short-trips)
-- [Question 4 — Longest trip](#question-4--longest-trip)
-- [Question 5 — Biggest pickup zone](#question-5--biggest-pickup-zone)
-- [Question 6 — Largest tip](#question-6--largest-tip)
-- [Question 7 — Terraform workflow](#question-7--terraform-workflow)
+- [Question 1. Understanding Docker images](#question-1-understanding-docker-images)
+- [Question 2. Understanding Docker networking and docker-compose](#question-2-understanding-docker-networking-and-docker-compose)
+- [Question 3. Counting short trips](#question-3-counting-short-trips)
+- [Question 4. Longest trip for each day](#question-4-longest-trip-for-each-day)
+- [Question 5. Biggest pickup zone](#question-5-biggest-pickup-zone)
+- [Question 6. Largest tip](#question-6-largest-tip)
+- [Question 7. Terraform Workflow](#question-7-terraform-workflow)
 - [Local setup](#local-setup)
 
 ---
 
-## Question 1 — Docker image and pip
+## Question 1. Understanding Docker images
 
-**Prompt:** Run the `python:3.13` image with Bash as the entrypoint and check the installed pip version.
+Run docker with the `python:3.13` image. Use an entrypoint `bash` to interact with the container.
+
+What's the version of `pip` in the image?
+
+**Given:**
+
+- 25.3
+- 24.3.1
+- 24.2.1
+- 23.3.1
+
+> Note: if you run this after the cohort, the actual version may differ from the options above. Just use the value you get. The options reflect the versions available during the live cohort.
 
 ```powershell
 docker run -it --rm --entrypoint=bash python:3.13
@@ -36,9 +47,51 @@ exit
 
 ---
 
-## Question 2 — Docker networking
+## Question 2. Understanding Docker networking and docker-compose
 
-**Prompt:** Given the PostgreSQL and pgAdmin services in a Docker Compose file, which hostname and port should pgAdmin use to connect to PostgreSQL?
+Given the following `docker-compose.yaml`, what is the `hostname` and `port` that pgadmin should use to connect to the postgres database?
+
+**Given:**
+
+```yaml
+services:
+  db:
+    container_name: postgres
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: 'postgres'
+      POSTGRES_PASSWORD: 'postgres'
+      POSTGRES_DB: 'ny_taxi'
+    ports:
+      - '5433:5432'
+    volumes:
+      - vol-pgdata:/var/lib/postgresql/data
+
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "pgadmin@pgadmin.com"
+      PGADMIN_DEFAULT_PASSWORD: "pgadmin"
+    ports:
+      - "8080:80"
+    volumes:
+      - vol-pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  vol-pgdata:
+    name: vol-pgdata
+  vol-pgadmin_data:
+    name: vol-pgadmin_data
+```
+
+- postgres:5433
+- localhost:5432
+- db:5433
+- postgres:5432
+- db:5432
+
+If multiple answers are correct, select any
 
 When connecting from pgAdmin to PostgreSQL on the Compose network, use the PostgreSQL **service/container hostname** and the **container port**, not the host-mapped port.
 
@@ -59,9 +112,16 @@ The host port mapping is `5433:5432`:
 
 ---
 
-## Question 3 — Short trips
+## Question 3. Counting short trips
 
-**Prompt:** Count trips in November 2025 with `trip_distance <= 1` mile.
+For the trips in November 2025 (lpep_pickup_datetime between '2025-11-01' and '2025-12-01', exclusive of the upper bound), how many trips had a `trip_distance` of less than or equal to 1 mile?
+
+**Given:**
+
+- 7,853
+- 8,007
+- 8,254
+- 8,421
 
 ```sql
 SELECT COUNT(*) AS trips
@@ -75,9 +135,18 @@ WHERE lpep_pickup_datetime >= '2025-11-01'
 
 ---
 
-## Question 4 — Longest trip
+## Question 4. Longest trip for each day
 
-**Prompt:** Find the pickup date with the longest trip distance, excluding distances greater than or equal to 100 miles.
+Which was the pick up day with the longest trip distance? Only consider trips with `trip_distance` less than 100 miles (to exclude data errors).
+
+Use the pick up time for your calculations.
+
+**Given:**
+
+- 2025-11-14
+- 2025-11-20
+- 2025-11-23
+- 2025-11-25
 
 ```sql
 SELECT
@@ -93,9 +162,16 @@ LIMIT 1;
 
 ---
 
-## Question 5 — Biggest pickup zone
+## Question 5. Biggest pickup zone
 
-**Prompt:** Which pickup zone had the largest sum of `total_amount` on November 18, 2025?
+Which was the pickup zone with the largest `total_amount` (sum of all trips) on November 18th, 2025?
+
+**Given:**
+
+- East Harlem North
+- East Harlem South
+- Morningside Heights
+- Forest Hills
 
 ```sql
 SELECT
@@ -114,9 +190,18 @@ LIMIT 1;
 
 ---
 
-## Question 6 — Largest tip
+## Question 6. Largest tip
 
-**Prompt:** For trips picked up in East Harlem North during November 2025, which drop-off zone received the largest tip?
+For the passengers picked up in the zone named "East Harlem North" in November 2025, which was the drop off zone that had the largest tip?
+
+Note: it's `tip` , not `trip`. We need the name of the zone, not the ID.
+
+**Given:**
+
+- JFK Airport
+- Yorkville West
+- East Harlem North
+- LaGuardia Airport
 
 ```sql
 SELECT
@@ -138,9 +223,20 @@ LIMIT 1;
 
 ---
 
-## Question 7 — Terraform workflow
+## Question 7. Terraform Workflow
 
-**Prompt:** Select the commands that correspond to initialization/provider setup, proposed-change application, and resource removal.
+Which of the following sequences, respectively, describes the workflow for:
+1. Downloading the provider plugins and setting up backend,
+2. Generating proposed changes and auto-executing the plan
+3. Remove all resources managed by terraform`
+
+**Given:**
+
+- terraform import, terraform apply -y, terraform destroy
+- teraform init, terraform plan -auto-apply, terraform rm
+- terraform init, terraform run -auto-approve, terraform destroy
+- terraform init, terraform apply -auto-approve, terraform destroy
+- terraform import, terraform apply -y, terraform rm
 
 | Task | Terraform command |
 | --- | --- |
